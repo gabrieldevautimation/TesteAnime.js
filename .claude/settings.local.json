@@ -1,0 +1,8 @@
+{
+  "permissions": {
+    "allow": [
+      "PowerShell(Head *)",
+      "PowerShell(curl.exe -s -o NUL -w \"%{http_code}\" \"http://localhost:8080/imgs/pexels-zelch-30596249.jpg\")"
+    ]
+  }
+}

@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>gnos — Automação Inteligente</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@200;300;400;500&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            background: #000;
+            color: #fff;
+            font-family: 'Inter', sans-serif;
+            overflow-x: hidden;
+        }
+
+        /* ── STARFIELD ── */
+        #stars {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        section, footer { position: relative; z-index: 1; }
+
+        /* ── HERO ── */
+        .section-earth { height: 350vh; }
+
+        .sticky-wrap {
+            position: sticky;
+            top: 0;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        .sticky-wrap::after {
+            content: '';
+            position: absolute;
+            bottom: 0; left: 0; right: 0;
+            height: 40%;
+            background: linear-gradient(to bottom, transparent, #000);
+            z-index: 5;
+            pointer-events: none;
+        }
+
+        #earth {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            opacity: 0;
+            animation: fadeIn 2.5s ease-out 0.3s forwards;
+            transform-origin: center center;
+            will-change: opacity, transform;
+        }
+
+        .hero-content {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 10;
+        }
+
+        .brand-name {
+            font-size: clamp(6rem, 20vw, 16rem);
+            font-weight: 200;
+            letter-spacing: 0.4em;
+            text-transform: lowercase;
+            opacity: 0;
+            transform: translateY(20px);
+            transition: opacity 1.4s ease, transform 1.4s ease;
+        }
+        .brand-name.show { opacity: 1; transform: translateY(0); }
+
+        .hero-sub {
+            font-size: clamp(0.65rem, 1.1vw, 0.85rem);
+            font-weight: 300;
+            letter-spacing: 0.45em;
+            text-transform: uppercase;
+            color: rgba(255,255,255,0.25);
+            margin-top: 0.9rem;
+            opacity: 0;
+            transition: opacity 1.5s ease 0.9s;
+        }
+        .hero-sub.show { opacity: 1; }
+
+        .scroll-hint {
+            position: absolute;
+            bottom: 2.5rem;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.6rem;
+            z-index: 10;
+            opacity: 0;
+            animation: hintIn 0.8s ease 3.2s forwards;
+        }
+        .scroll-hint span {
+            font-size: 0.52rem;
+            letter-spacing: 0.45em;
+            text-transform: uppercase;
+            color: rgba(255,255,255,0.2);
+        }
+        .scroll-line {
+            width: 1px;
+            height: 32px;
+            background: linear-gradient(to bottom, rgba(255,255,255,0.35), transparent);
+            animation: linePulse 2s ease infinite;
+        }
+
+        /* ── GLASS MIXIN ── */
+        .glass {
+            background: rgba(255, 255, 255, 0.04);
+            backdrop-filter: blur(32px) saturate(180%);
+            -webkit-backdrop-filter: blur(32px) saturate(180%);
+            border: 1px solid rgba(255, 255, 255, 0.07);
+            border-top-color: rgba(255, 255, 255, 0.14);
+            box-shadow:
+                0 24px 64px rgba(0,0,0,0.45),
+                inset 0 1px 0 rgba(255,255,255,0.05);
+        }
+
+        /* ── NARRATIVE ── */
+        .section-narrative {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0 10vw;
+        }
+
+        .glass-block {
+            max-width: 640px;
+            padding: 3.5rem;
+            border-radius: 22px;
+            opacity: 0;
+            transform: translateY(40px);
+            transition: opacity 0.9s ease, transform 0.9s ease;
+        }
+        .glass-block.visible { opacity: 1; transform: translateY(0); }
+
+        .section-label {
+            display: block;
+            font-size: 0.58rem;
+            letter-spacing: 0.4em;
+            text-transform: uppercase;
+            color: rgba(255,255,255,0.25);
+            margin-bottom: 2rem;
+        }
+
+        .narrative-title {
+            font-size: clamp(2rem, 4.2vw, 3.6rem);
+            font-weight: 300;
+            line-height: 1.15;
+            letter-spacing: -0.025em;
+            margin-bottom: 1.75rem;
+        }
+
+        .narrative-body {
+            font-size: clamp(0.82rem, 1.1vw, 0.95rem);
+            line-height: 1.95;
+            color: rgba(255,255,255,0.38);
+            font-weight: 300;
+        }
+
+        /* ── VISUAL SECTIONS ── */
+        .section-visual {
+            height: 100vh;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .section-visual img {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            opacity: 0;
+            transform: scale(1.06);
+            transition: opacity 1.4s ease, transform 2s ease;
+        }
+        .section-visual.visible img {
+            opacity: 0.45;
+            transform: scale(1);
+        }
+
+        .glass-caption {
+            position: absolute;
+            bottom: 10%;
+            left: 10%;
+            max-width: 500px;
+            padding: 2.5rem;
+            border-radius: 18px;
+            z-index: 2;
+            opacity: 0;
+            transform: translateY(22px);
+            transition: opacity 0.9s ease 0.4s, transform 0.9s ease 0.4s;
+        }
+        .section-visual.visible .glass-caption {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        .glass-caption h2 {
+            font-size: clamp(1.3rem, 2.2vw, 1.85rem);
+            font-weight: 300;
+            line-height: 1.3;
+            letter-spacing: -0.02em;
+            margin-bottom: 0.85rem;
+        }
+        .glass-caption p {
+            font-size: 0.82rem;
+            color: rgba(255,255,255,0.4);
+            line-height: 1.75;
+            font-weight: 300;
+        }
+
+        /* ── TECH ── */
+        .section-tech {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 12vh 10vw;
+        }
+
+        .tech-header {
+            text-align: center;
+            margin-bottom: 4rem;
+            opacity: 0;
+            transform: translateY(24px);
+            transition: opacity 0.9s ease, transform 0.9s ease;
+        }
+        .tech-header.visible { opacity: 1; transform: translateY(0); }
+
+        .section-title {
+            font-size: clamp(1.8rem, 3.2vw, 2.8rem);
+            font-weight: 300;
+            letter-spacing: -0.025em;
+            line-height: 1.2;
+        }
+
+        /* Single unified glass panel, 1px internal dividers */
+        .tech-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            width: 100%;
+            max-width: 880px;
+            border-radius: 22px;
+            overflow: hidden;
+            border: 1px solid rgba(255,255,255,0.07);
+            border-top-color: rgba(255,255,255,0.14);
+            box-shadow: 0 24px 64px rgba(0,0,0,0.45);
+        }
+
+        .tech-card {
+            padding: 2.5rem;
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(32px) saturate(180%);
+            -webkit-backdrop-filter: blur(32px) saturate(180%);
+            border-right: 1px solid rgba(255,255,255,0.06);
+            opacity: 0;
+            transform: translateY(20px);
+            transition: opacity 0.7s ease, transform 0.7s ease, background 0.25s ease;
+        }
+        .tech-card:last-child { border-right: none; }
+        .tech-card.visible { opacity: 1; transform: translateY(0); }
+        .tech-card:hover { background: rgba(255,255,255,0.055); }
+
+        .tech-num {
+            display: block;
+            font-size: 0.55rem;
+            letter-spacing: 0.3em;
+            color: rgba(255,255,255,0.2);
+            margin-bottom: 1.5rem;
+        }
+        .tech-name {
+            font-size: 1rem;
+            font-weight: 500;
+            margin-bottom: 0.6rem;
+            letter-spacing: -0.01em;
+        }
+        .tech-desc {
+            font-size: 0.78rem;
+            color: rgba(255,255,255,0.32);
+            line-height: 1.7;
+            font-weight: 300;
+        }
+
+        /* ── TEAM ── */
+        .section-team {
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .team-content {
+            text-align: center;
+            opacity: 0;
+            transform: translateY(24px);
+            transition: opacity 0.9s ease, transform 0.9s ease;
+        }
+        .team-content.visible { opacity: 1; transform: translateY(0); }
+
+        .team-pre {
+            font-size: 0.58rem;
+            letter-spacing: 0.4em;
+            text-transform: uppercase;
+            color: rgba(255,255,255,0.18);
+            margin-bottom: 2.5rem;
+        }
+        .team-names {
+            font-size: clamp(1.5rem, 3vw, 2.5rem);
+            font-weight: 300;
+            line-height: 1.45;
+            letter-spacing: -0.015em;
+        }
+        .team-amp {
+            display: block;
+            font-size: 0.6em;
+            color: rgba(255,255,255,0.18);
+            letter-spacing: 0.25em;
+            margin: 0.4rem 0;
+        }
+        .team-divider {
+            width: 24px;
+            height: 1px;
+            background: rgba(255,255,255,0.1);
+            margin: 2rem auto;
+        }
+        .team-year {
+            font-size: 0.58rem;
+            letter-spacing: 0.45em;
+            text-transform: uppercase;
+            color: rgba(255,255,255,0.15);
+        }
+
+        /* ── CTA ── */
+        .section-cta {
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+        }
+
+        .cta-content {
+            opacity: 0;
+            transform: translateY(24px);
+            transition: opacity 0.9s ease, transform 0.9s ease;
+        }
+        .cta-content.visible { opacity: 1; transform: translateY(0); }
+
+        .cta-eyebrow {
+            font-size: 0.58rem;
+            letter-spacing: 0.42em;
+            text-transform: uppercase;
+            color: rgba(255,255,255,0.22);
+            margin-bottom: 2rem;
+        }
+        .cta-title {
+            font-size: clamp(4rem, 10vw, 10rem);
+            font-weight: 200;
+            letter-spacing: -0.03em;
+            line-height: 0.95;
+            margin-bottom: 3.5rem;
+        }
+
+        /* pill glass button */
+        .cta-button {
+            display: inline-block;
+            padding: 0.9rem 3rem;
+            border-radius: 100px;
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(16px) saturate(160%);
+            -webkit-backdrop-filter: blur(16px) saturate(160%);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-top-color: rgba(255, 255, 255, 0.18);
+            box-shadow: inset 0 1px 0 rgba(255,255,255,0.06), 0 8px 24px rgba(0,0,0,0.35);
+            font-size: 0.7rem;
+            letter-spacing: 0.22em;
+            text-transform: uppercase;
+            color: rgba(255,255,255,0.6);
+            text-decoration: none;
+            transition: background 0.3s ease, color 0.3s ease, border-color 0.3s ease;
+        }
+        .cta-button:hover {
+            background: rgba(255,255,255,0.09);
+            border-color: rgba(255,255,255,0.18);
+            border-top-color: rgba(255,255,255,0.28);
+            color: rgba(255,255,255,0.9);
+        }
+
+        /* ── FOOTER ── */
+        footer {
+            padding: 2.5rem 10vw;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-top: 1px solid rgba(255,255,255,0.04);
+        }
+        .footer-brand {
+            font-size: 0.62rem;
+            letter-spacing: 0.4em;
+            text-transform: lowercase;
+            color: rgba(255,255,255,0.14);
+        }
+        .footer-copy {
+            font-size: 0.58rem;
+            color: rgba(255,255,255,0.1);
+        }
+
+        /* ── KEYFRAMES ── */
+        @keyframes fadeIn  { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes hintIn  { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes linePulse {
+            0%, 100% { opacity: 0.18; }
+            50%       { opacity: 0.55; }
+        }
+    </style>
+</head>
+<body>
+
+    <canvas id="stars"></canvas>
+
+    <!-- 1. HERO -->
+    <section class="section-earth">
+        <div class="sticky-wrap">
+            <img id="earth" src="imgs/pexels-zelch-30596249.jpg" alt="">
+            <div class="hero-content">
+                <h1 class="brand-name" id="brandName">gnos</h1>
+                <p class="hero-sub" id="heroSub">Automação com inteligência</p>
+            </div>
+            <div class="scroll-hint" id="scrollHint">
+                <span>scroll</span>
+                <div class="scroll-line"></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 2. PROBLEMA -->
+    <section class="section-narrative">
+        <div class="glass-block glass" data-reveal>
+            <span class="section-label">O problema</span>
+            <h2 class="narrative-title">
+                O mundo gera dados.<br>
+                Seus sistemas<br>não se falam.
+            </h2>
+            <p class="narrative-body">
+                Formulários preenchidos à mão. Planilhas copiadas todo dia. E-mails
+                manuais semana após semana. Processos que consomem horas — que poderiam
+                durar segundos.
+            </p>
+        </div>
+    </section>
+
+    <!-- 3. IMG 1 -->
+    <section class="section-visual" data-visual-reveal>
+        <img src="imgs/pexels-zelch-30596240.jpg" alt="">
+        <div class="glass-caption glass">
+            <h2>Enquanto você trabalha,<br>o mundo automatiza.</h2>
+            <p>Empresas que adotam automação crescem mais rápido, erram menos e liberam o time para o que importa.</p>
+        </div>
+    </section>
+
+    <!-- 4. SOLUÇÃO -->
+    <section class="section-narrative">
+        <div class="glass-block glass" data-reveal>
+            <span class="section-label">A solução</span>
+            <h2 class="narrative-title">
+                Nós conectamos.<br>
+                Automatizamos.<br>
+                Transformamos.
+            </h2>
+            <p class="narrative-body">
+                gnos cria fluxos inteligentes que integram seus sistemas, eliminam
+                trabalho repetitivo e fazem a tecnologia trabalhar enquanto você
+                foca no crescimento.
+            </p>
+        </div>
+    </section>
+
+    <!-- 5. IMG 2 -->
+    <section class="section-visual" data-visual-reveal>
+        <img src="imgs/pexels-zelch-30596277.jpg" alt="">
+        <div class="glass-caption glass">
+            <h2>Fluxos que pensam.<br>Sistemas que agem.</h2>
+            <p>Da captura de dados à tomada de decisão — tudo automatizado, tudo integrado.</p>
+        </div>
+    </section>
+
+    <!-- 6. TECH -->
+    <section class="section-tech">
+        <div class="tech-header" data-reveal>
+            <span class="section-label" style="text-align:center; display:block; margin-bottom:1rem">Como fazemos</span>
+            <h2 class="section-title">Tecnologia de ponta.<br>Resultado real.</h2>
+        </div>
+        <div class="tech-grid">
+            <div class="tech-card" data-reveal data-delay="0">
+                <span class="tech-num">01</span>
+                <div class="tech-name">n8n</div>
+                <div class="tech-desc">Orquestração de fluxos. Conecta qualquer sistema, API ou banco sem fricção.</div>
+            </div>
+            <div class="tech-card" data-reveal data-delay="100">
+                <span class="tech-num">02</span>
+                <div class="tech-name">Claude AI</div>
+                <div class="tech-desc">Inteligência que entende contexto. Classifica, resume, decide e age com precisão.</div>
+            </div>
+            <div class="tech-card" data-reveal data-delay="200">
+                <span class="tech-num">03</span>
+                <div class="tech-name">Integrações</div>
+                <div class="tech-desc">WhatsApp, Notion, Google Workspace, Slack, CRMs, ERPs — tudo no mesmo fluxo.</div>
+            </div>
+            <div class="tech-card" data-reveal data-delay="300">
+                <span class="tech-num">04</span>
+                <div class="tech-name">APIs Custom</div>
+                <div class="tech-desc">Quando não existe pronto, construímos. Soluções sob medida para o seu negócio.</div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 7. IMG 3 -->
+    <section class="section-visual" data-visual-reveal>
+        <img src="imgs/pexels-zelch-30596225.jpg" alt="">
+        <div class="glass-caption glass">
+            <h2>Cada processo é<br>uma oportunidade.</h2>
+            <p>Mapeamos seu fluxo atual e entregamos a versão automatizada — mais rápida, mais inteligente.</p>
+        </div>
+    </section>
+
+    <!-- 8. FUNDADORES -->
+    <section class="section-team">
+        <div class="team-content" data-reveal>
+            <p class="team-pre">Os fundadores</p>
+            <div class="team-names">
+                Gabriel Vieira Alves
+                <span class="team-amp">&</span>
+                Rafael Sonni Bizatto
+            </div>
+            <div class="team-divider"></div>
+            <p class="team-year">gnos · 2026</p>
+        </div>
+    </section>
+
+    <!-- 9. CTA -->
+    <section class="section-cta">
+        <div class="cta-content" data-reveal>
+            <p class="cta-eyebrow">Próximo passo</p>
+            <h2 class="cta-title">Pronto para<br>automatizar?</h2>
+            <a href="mailto:contato@gnos.dev" class="cta-button">Fale com a gente</a>
+        </div>
+    </section>
+
+    <footer>
+        <span class="footer-brand">gnos</span>
+        <span class="footer-copy">© 2026 · Gabriel Vieira Alves & Rafael Sonni Bizatto</span>
+    </footer>
+
+    <script src="https://unpkg.com/@studio-freight/lenis@1.0.42/dist/lenis.min.js"></script>
+    <script>
+        // ── STARS ──
+        const canvas = document.getElementById('stars');
+        const ctx    = canvas.getContext('2d');
+
+        function resize() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+        resize();
+        window.addEventListener('resize', resize);
+
+        const STARS = Array.from({ length: 160 }, () => ({
+            fx: Math.random(), fy: Math.random(),
+            r:  Math.random() * 1.1 + 0.2,
+            o:  Math.random() * 0.3 + 0.05,
+            sp: (Math.random() * 0.2 + 0.06) * (Math.random() < 0.5 ? 1 : -1),
+        }));
+
+        (function drawStars() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            STARS.forEach(s => {
+                ctx.beginPath();
+                ctx.arc(s.fx * canvas.width, s.fy * canvas.height, s.r, 0, Math.PI * 2);
+                ctx.fillStyle = `rgba(255,255,255,${s.o.toFixed(2)})`;
+                ctx.fill();
+                s.o += s.sp * 0.003;
+                if (s.o > 0.42 || s.o < 0.03) s.sp *= -1;
+            });
+            requestAnimationFrame(drawStars);
+        })();
+
+        // ── LENIS ──
+        const lenis = new Lenis({ duration: 2.5, easing: t => Math.min(1, 1.001 - Math.pow(2, -10 * t)) });
+        (function raf(t) { lenis.raf(t); requestAnimationFrame(raf); })(0);
+
+        // ── EARTH ──
+        const earth        = document.getElementById('earth');
+        const earthSection = document.querySelector('.section-earth');
+        const brandName    = document.getElementById('brandName');
+        const heroSub      = document.getElementById('heroSub');
+        const scrollHint   = document.getElementById('scrollHint');
+
+        setTimeout(() => { brandName.classList.add('show'); heroSub.classList.add('show'); }, 900);
+
+        let hintGone = false;
+        lenis.on('scroll', ({ scroll }) => {
+            const h = earthSection.offsetHeight - window.innerHeight;
+            const p = Math.min(scroll / h, 1);
+
+            earth.style.opacity   = Math.max(0, 1 - p * 1.6);
+            earth.style.transform = `scale(${1 + p * 0.06})`;
+
+            const bO = Math.max(0, 1 - p * 3.5);
+            brandName.style.opacity = bO;
+            heroSub.style.opacity   = bO * 0.55;
+
+            if (!hintGone && scroll > 8) {
+                Object.assign(scrollHint.style, { transition: 'opacity 0.6s ease', opacity: '0' });
+                hintGone = true;
+            }
+        });
+
+        // ── OBSERVERS ──
+        const revObs = new IntersectionObserver(entries => {
+            entries.forEach(e => {
+                if (!e.isIntersecting) return;
+                setTimeout(() => e.target.classList.add('visible'), parseInt(e.target.dataset.delay || '0'));
+                revObs.unobserve(e.target);
+            });
+        }, { threshold: 0.12 });
+
+        const visObs = new IntersectionObserver(entries => {
+            entries.forEach(e => e.target.classList.toggle('visible', e.isIntersecting));
+        }, { threshold: 0.08 });
+
+        document.querySelectorAll('[data-reveal]').forEach(el => revObs.observe(el));
+        document.querySelectorAll('[data-visual-reveal]').forEach(el => visObs.observe(el));
+    </script>
+</body>
+</html>
